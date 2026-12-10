@@ -11,14 +11,14 @@ class UsuariosMiembros extends MethodsCrud {
         $query = "
         SELECT miembros_club.id, miembros_club.no_control, miembros_club.nombre,
             miembros_club.apellido_paterno, miembros_club.apellido_materno, 
-            CONCAT(miembros_club.nombre, ' ', miembros_club.apellido_paterno, ' ', miembros_club.apellido_materno) AS nombre_completo,
+            CONCAT_WS(' ', miembros_club.nombre, miembros_club.apellido_paterno, miembros_club.apellido_materno) AS nombre_completo,
             miembros_club.sexo,
             miembros_club.correo, miembros_club.telefono, miembros_club.rango, miembros_club.semestre,
             miembros_club.id_especialidad, miembros_club.id_rol_member_club, miembros_club.id_club,
             especialidad_miebro.nombre AS especialidad_miembro, rol_miembro_club.nombre AS rol_miembro,
             clubes.name AS nombre_club
         FROM miembros_club
-        INNER JOIN especialidad_miebro ON miembros_club.id_especialidad = especialidad_miebro.id
+        LEFT JOIN especialidad_miebro ON miembros_club.id_especialidad = especialidad_miebro.id
         INNER JOIN rol_miembro_club ON miembros_club.id_rol_member_club = rol_miembro_club.id
         INNER JOIN clubes ON miembros_club.id_club= clubes.id
         WHERE clubes.id = ?;
@@ -33,14 +33,14 @@ class UsuariosMiembros extends MethodsCrud {
         $query = "
         SELECT miembros_club.id, miembros_club.no_control, miembros_club.nombre,
             miembros_club.apellido_paterno, miembros_club.apellido_materno, 
-            CONCAT(miembros_club.nombre, ' ', miembros_club.apellido_paterno, ' ', miembros_club.apellido_materno) AS nombre_completo,
+            CONCAT_WS(' ', miembros_club.nombre, miembros_club.apellido_paterno, miembros_club.apellido_materno) AS nombre_completo,
             miembros_club.sexo,
             miembros_club.correo, miembros_club.telefono, miembros_club.rango, miembros_club.semestre,
             miembros_club.id_especialidad, miembros_club.id_rol_member_club, miembros_club.id_club,
             especialidad_miebro.nombre AS especialidad_miembro, rol_miembro_club.nombre AS rol_miembro,
             clubes.name AS nombre_club
         FROM miembros_club
-        INNER JOIN especialidad_miebro ON miembros_club.id_especialidad = especialidad_miebro.id
+        LEFT JOIN especialidad_miebro ON miembros_club.id_especialidad = especialidad_miebro.id
         INNER JOIN rol_miembro_club ON miembros_club.id_rol_member_club = rol_miembro_club.id
         INNER JOIN clubes ON miembros_club.id_club= clubes.id
         WHERE miembros_club.id = ?;
@@ -66,9 +66,24 @@ class UsuariosMiembros extends MethodsCrud {
 
     public function add_member_user($user_info)
     {
+        // El rol del usuario (tabla roles) no es el rol de miembro (tabla rol_miembro_club):
+        // antes se guardaba el id de uno en el otro. Se busca por nombre (ej. "Presidente")
+        // y si no existe se usa "Miembro".
+        $role = $this->select_query("
+            SELECT rmc.id FROM rol_miembro_club rmc
+            WHERE rmc.nombre = (SELECT nombre FROM roles WHERE id = ?)
+               OR rmc.nombre = 'Miembro'
+            ORDER BY (rmc.nombre = 'Miembro') ASC, rmc.id ASC
+            LIMIT 1;
+        ", array($user_info->id_rol));
+
+        if (empty($role)) {
+            return false;
+        }
+
         $query = "INSERT INTO miembros_club (no_control, nombre, apellido_paterno, apellido_materno, sexo, correo, telefono, rango, semestre, id_especialidad, id_rol_member_club, id_club)
-                VALUES (DEFAULT, ?, NULL, NULL, NULL, ?, NULL, NULL, NULL, NULL, ?, ?)";
-        $data = array($user_info->nombre, $user_info->correo, $user_info->id_rol, $user_info->id_club);
+                VALUES (NULL, ?, NULL, NULL, NULL, ?, NULL, NULL, NULL, NULL, ?, ?)";
+        $data = array($user_info->nombre, $user_info->correo, $role[0]['id'], $user_info->id_club);
 
         return $this->insert_query($query, array($data));
     }

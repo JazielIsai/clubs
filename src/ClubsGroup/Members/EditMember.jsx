@@ -1,6 +1,6 @@
 import React, {useState} from 'react'
 import {useParams} from "react-router-dom";
-import { AlertToast } from '../../helpers';
+import { AlertToast, isOkResponse} from '../../helpers';
 import {useDataCollectionRequest} from "../../hooks/useDataCollectionRequest";
 import {useForm} from "../../hooks/useForm";
 import { requestPost} from '../../helpers';
@@ -11,7 +11,7 @@ export const EditMember = () => {
     const { club_id, id_member } = useParams();
     
 
-    const { dataForm, onInputChange, onResetForm } = useForm({});
+    const { dataForm, onInputChange } = useForm({});
 
 
     const [emailError, setemailError] = useState();
@@ -23,7 +23,7 @@ export const EditMember = () => {
     );
     
     const{dataCollectionRequest: getAllSpeciality}=useDataCollectionRequest(
-        `get_all_speciality`,
+        `get_all_specialties`,
         'all'
     );
     
@@ -60,10 +60,10 @@ export const EditMember = () => {
         requestPost('update_member', formData)
             .then( response => {
                 console.log(response);
-                if (response.trim() == 1) {
-                    AlertToast('Edicción exitoso', 'success', 3000);
+                if (isOkResponse(response)) {
+                    AlertToast('Edición exitosa', 'success', 3000);
                 } else {
-                    AlertToast('Edicción fallida', 'error', 3000);
+                    AlertToast('Edición fallida', 'error', 3000);
                 }
             })
             .catch( err => {
@@ -112,7 +112,7 @@ export const EditMember = () => {
                             {
                                 getAllSpeciality &&
                                     getAllSpeciality.map( (speciality, index) => (
-                                        speciality.nombre !== getMember.especialidad_miembro &&
+                                        speciality.nombre !== getMember?.especialidad_miembro &&
                                         <option key={index} value={speciality.id}> {speciality.nombre} </option>
                                     ))
                             }
@@ -141,7 +141,7 @@ export const EditMember = () => {
                             {
                                 getAllRolMembers &&
                                   getAllRolMembers.map((rol,index)=>(
-                                      rol.nombre !== getMember.rol_miembro &&
+                                      rol.nombre !== getMember?.rol_miembro &&
                                       <option key={index} value={rol.id}>{rol.nombre}</option>
                                   ))
                             }

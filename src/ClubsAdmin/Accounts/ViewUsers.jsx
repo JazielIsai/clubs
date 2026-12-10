@@ -13,10 +13,13 @@ export const ViewUsers = () => {
 
   return (
       <div className='container'>
-          <h2> Vista de todos los usuarios </h2>
-            <div className='d-flex flex-nowrap justify-content-end'>
-                <input type={'button'} className='btn btn-primary' value={'Crear nuevo usuario'} onClick={goUser} />
+          <div className='ap-page-header'>
+            <div>
+              <div className='ap-eyebrow'>Administración</div>
+              <h1>Usuarios</h1>
             </div>
+            <button type='button' className='btn btn-primary' onClick={goUser}>Crear usuario</button>
+          </div>
           <div>
             
             <TableUsers />

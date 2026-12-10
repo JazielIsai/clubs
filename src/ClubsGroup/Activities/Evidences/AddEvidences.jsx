@@ -1,17 +1,17 @@
 import React, {useState} from 'react'
 import {useForm} from "../../../hooks/useForm";
 import {useParams} from "react-router-dom";
-import {AlertError, AlertSuccess, requestPost} from "../../../helpers";
+import {AlertError, AlertSuccess, requestPost, isOkResponse} from "../../../helpers";
 
-export const AddEvidences = () => {
+export const AddEvidences = ({ onAdded }) => {
 
     const { club_id, name_club, id_activitie } = useParams();
 
     const { dataForm, onInputChange, onResetForm } = useForm({});
 
     const [getFile, setFile] = useState();
-
-    console.log('club_id', club_id, 'name_club', name_club, 'id_activitie', id_activitie);
+    const [sending, setSending] = useState(false);
+    const [formKey, setFormKey] = useState(0); // reinicia los inputs después de enviar
 
     const handleFile = (e) => {
         setFile(e.target.files[0]);
@@ -19,6 +19,16 @@ export const AddEvidences = () => {
 
     const onHandleAddEvidence = (e) => {
         e.preventDefault();
+
+        if (!dataForm?.nombre?.trim() || !getFile) {
+            AlertError('Faltan datos', 'Escribe un nombre y selecciona un archivo');
+            return;
+        }
+
+        if (getFile.size > 2 * 1024 * 1024) {
+            AlertError('Archivo muy grande', 'El archivo no debe pesar más de 2 MB');
+            return;
+        }
 
         const body = {
             nombre: dataForm?.nombre,
@@ -33,25 +43,29 @@ export const AddEvidences = () => {
         formData.append('file_evidencia_info', getFile);
 
 
+        setSending(true);
+
         requestPost('add_evidence', formData)
             .then( (res) => {
-                console.log("response -> ",res)
-                if (parseInt(res.trim()) >= 0) {
+                // El backend devuelve el id insertado o un mensaje de error (texto).
+                if (isOkResponse(res)) {
                     AlertSuccess('¡Entregada!','Evidencia agregada correctamente');
+                    onResetForm();
+                    setFile(undefined);
+                    setFormKey( k => k + 1 );
+                    onAdded?.();
                 } else {
-                    AlertError('Error', 'La evidencia no fue entregada')
+                    AlertError('Error', res.trim() || 'La evidencia no fue entregada')
                 }
             } )
-            .catch( (err) => {
-                console.log(err)
-            } )
+            .finally( () => setSending(false) )
 
     }
 
 
     return (
     <div className='container'>
-        <form>
+        <form key={formKey}>
 
             <div className='form-floating mb-3'>
               <input type="text" className="form-control" onChange={onInputChange} id="floatingName" name={'nombre'} />
@@ -60,7 +74,7 @@ export const AddEvidences = () => {
 
             <div className='form-floating mb-3'>
               <input type="text" className="form-control" id="floatingDesc" onChange={onInputChange} name={'descripcion'}  />
-              <label htmlFor="floatingName">Descripcion</label>
+              <label htmlFor="floatingDesc">Descripción</label>
             </div>
 
             <div className="input-group mb-3">
@@ -69,8 +83,8 @@ export const AddEvidences = () => {
             </div>
 
             <div className='d-flex justify-content-end'>
-              <button className='btn btn-success' onClick={onHandleAddEvidence}>
-                Enviar evidencia
+              <button className='btn btn-success' onClick={onHandleAddEvidence} disabled={sending}>
+                {sending ? 'Enviando…' : 'Enviar evidencia'}
               </button>
             </div>
 

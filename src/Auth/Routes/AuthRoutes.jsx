@@ -1,7 +1,7 @@
 
 import React from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { Login, Register } from '../Pages/Login'
+import { Login } from '../Pages/Login'
 
 export const AuthRoutes = () => {
     

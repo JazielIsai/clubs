@@ -1,10 +1,10 @@
 import {useContext, useState} from 'react';
-import {AlertError, requestGet, requestPost} from '../../helpers';
+import {AlertError, requestPost} from '../../helpers';
 import { useForm } from '../../hooks/useForm';
 import { AuthContext } from '../Context';
 import ITESI_TECNM from '../../Assets/img/ITESI-TECNM.png';
 import LogoITESI from '../../Assets/img/LogoITESI.png';
-import {validateEmail, validatePassword} from '../../helpers/Validation';
+import {validateEmail} from '../../helpers/Validation';
 
 export const Login = () => {
 
@@ -17,92 +17,99 @@ export const Login = () => {
   });
 
   const [emailError, setemailError] = useState();
-  const [passwordError, setpasswordError] = useState();
+
+  const [loading, setLoading] = useState(false);
 
   const onSubmit = (e) => {
     e.preventDefault();
-    
-    
+
+    if (!email.trim() || !password) {
+      AlertError('Error', 'Ingresa tu correo y contraseña');
+      return;
+    }
+
     const formData = new FormData();
-    formData.append('email', `${email}`);
-    formData.append('password', `${password}`);
+    formData.append('email', email.trim());
+    formData.append('password', password);
 
-    requestGet(`existing_user&email=${email}&password=${password}`)
-      .then(resp=>{
+    setLoading(true);
 
-        if (resp.includes('Error: missing info.') || resp.includes('Error: user not found.')) {
-          AlertError('Error', 'Usuario o contraseña incorrectos');
-          throw new Error('Error: user not found.');
+    // POST: la contraseña ya no viaja en la URL (quedaba en historial y logs del servidor).
+    requestPost('existing_user', formData)
+      .then( resp => {
+        let data = null;
+        try {
+          data = JSON.parse(resp);
+        } catch {
+          data = null;
         }
-        
-        login(JSON.parse(resp)[0]);
-        
+
+        if (!Array.isArray(data) || !data[0]) {
+          AlertError('Error', 'Usuario o contraseña incorrectos');
+          return;
+        }
+
+        if (data[0].rol !== 'Administrador' && data[0].id_club == null) {
+          AlertError('Sin club asignado', 'Tu usuario no pertenece a ningún club. Contacta al administrador.');
+          return;
+        }
+
+        login(data[0]);
       })
-    
+      .finally(() => setLoading(false));
+
   }
 
 
   return (
-    <div className='container-fluid'>
-      <div className='d-flex flex-column justify-content-center'>
-        <img src={ITESI_TECNM} alt="Logo ITESM" className=' img-fluid m-auto' style={{ maxWidth: '65%', maxHeight: 130}} />
-      </div>
+    <div className='ap-auth'>
+      <div className='ap-auth-card'>
 
-      <div className='container ' style={{minHeight: 'calc(100vh - 200px - 50px)'}}>
-        
-        <div className="row h-100" style={{minHeight: 'calc(100vh - 200px - 200px)'}}>
-          <div className='col-md-6 m-auto'>
-            
-            <div className=' d-flex flex-column align-middle m-auto '>
+        <img src={LogoITESI} alt='ITESI' className='ap-auth-logo' />
+        <h1 className='ap-auth-title'>Clubs ITESI</h1>
+        <p className='ap-auth-subtitle'>Inicia sesión para continuar</p>
 
-              <img src={LogoITESI} alt='Logo del itesi' className='w-50 m-auto App-logo' />
-
-            </div>
-
+        <form onSubmit={onSubmit} noValidate>
+          <div className="form-floating mb-3">
+            <input
+              type="email"
+              className="form-control"
+              id="email"
+              value={email}
+              onChange={onInputChange}
+              onBlur={()=>setemailError(email ? validateEmail(email) : '')}
+              placeholder="nombre@itesi.edu.mx"
+              name="email"
+              autoComplete="username"
+              autoFocus
+            />
+            <label htmlFor="email">Correo electrónico</label>
+            { emailError && <div className="text-danger">{emailError}</div> }
           </div>
 
-          <div className='col-md-6 p-5 m-auto'>
-            <div>
-              <h1 className='text-center'>Bienvenido</h1>
-              <p className='text-center'>Inicia sesión para continuar</p>
-            </div>
-            <form className="d-flex flex-column align-middle m-auto" onSubmit={onSubmit} >
-              <div className="form-floating mb-3">
-                <input
-                  type="email"
-                  className="form-control"
-                  id="floatingInput"
-                  value={email}
-                  onChange={onInputChange}
-                  onBlur={()=>setemailError(validateEmail(email))}
-                  placeholder="name@example.com"
-                  name="email"
-                />
-                <div className="text-danger">{emailError}</div>
-                <label htmlFor="floatingInput">Correo electronico</label>
-              </div>
-              <div className="form-floating">
-                <input
-                  type="password"
-                  value={password}
-                  onChange={onInputChange}
-                  onBlur={()=>setpasswordError(validatePassword(password))}
-                  className="form-control"
-                  id="floatingPassword"
-                  placeholder="Password"
-                  name="password"
-                />
-                <div className="text-danger">{passwordError}</div>
-                <label htmlFor="floatingPassword">Contraseña</label>
-              </div>
-              <div className="d-flex justify-content-end">
-                <button type="submit" className="btn btn-primary mt-3 w-25"> Ingresar </button>
-              </div>
-            </form>
-
+          <div className="form-floating mb-4">
+            <input
+              type="password"
+              value={password}
+              onChange={onInputChange}
+              className="form-control"
+              id="password"
+              placeholder="Contraseña"
+              name="password"
+              autoComplete="current-password"
+            />
+            <label htmlFor="password">Contraseña</label>
           </div>
 
+          <button type="submit" className="btn btn-primary btn-lg w-100" disabled={loading}>
+            {loading ? 'Ingresando…' : 'Iniciar sesión'}
+          </button>
+        </form>
+
+        <div className='ap-auth-footer'>
+          <img src={ITESI_TECNM} alt='ITESI · TecNM' />
         </div>
+
       </div>
     </div>
   )

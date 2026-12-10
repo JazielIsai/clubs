@@ -18,7 +18,7 @@ class EvaluationMember extends MethodsCrud {
 
     public function get_evaluation_member ($id_activity) {
         $query = "
-            SELECT CONCAT(miembros_club.nombre, ' ', miembros_club.apellido_paterno) AS nombre_miembro,
+            SELECT CONCAT_WS(' ', miembros_club.nombre, miembros_club.apellido_paterno) AS nombre_miembro,
                    evaluacion_miembro.id, evaluacion_miembro.observaciones,
                    evaluacion_miembro.hab_desarrollada, evaluacion_miembro.competencia_conocer,
                    evaluacion_miembro.calificacion, evaluacion_miembro.id_miembro,
@@ -37,19 +37,27 @@ class EvaluationMember extends MethodsCrud {
 
     public function add_evaluation_member_by_activity ($evaluation_member_info) {
 
-        if ( count($this->get_evaluation_member_by_activity($evaluation_member_info->id_actividad)) > 0 ) {
-            return 'Evaluation member already exists.';
+        if (!is_object($evaluation_member_info) || empty($evaluation_member_info->id_actividad)) {
+            return 'Error: missing info.';
         }
 
+        // Crea la fila de evaluación solo para los miembros que aún no la tienen.
+        // Antes, si la actividad ya tenía evaluaciones, los miembros agregados después
+        // al club nunca aparecían para ser evaluados.
         $query = "
             INSERT INTO evaluacion_miembro (id_actividad, id_miembro)
             SELECT ?, miembros_club.id FROM miembros_club
-            WHERE miembros_club.id_club = ?;
+            WHERE miembros_club.id_club = ?
+              AND NOT EXISTS (
+                  SELECT 1 FROM evaluacion_miembro e
+                  WHERE e.id_actividad = ? AND e.id_miembro = miembros_club.id
+              );
         ";
 
         $params = array(
             $evaluation_member_info->id_actividad,
-            $evaluation_member_info->id_club
+            $evaluation_member_info->id_club,
+            $evaluation_member_info->id_actividad
         );
 
         return $this->insert_query($query, array($params));

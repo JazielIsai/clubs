@@ -9,7 +9,7 @@ class RolesUsers extends MethodsCrud {
 
     public function get_all_roles () {
         $query = "
-            SELECT * FROM clubs_itesi.roles;
+            SELECT * FROM roles;
         ";
 
         return $this->select_query($query);
@@ -17,7 +17,7 @@ class RolesUsers extends MethodsCrud {
 
     public function add_new_role ($role_name) {
         $query = "
-                INSERT INTO clubs_itesi.roles (nombre)
+                INSERT INTO roles (nombre)
                 VALUES (?);
             ";
         $params = array($role_name);
@@ -27,7 +27,7 @@ class RolesUsers extends MethodsCrud {
 
     public function update_role ($role_info) {
         $query = "
-            UPDATE clubs_itesi.roles SET nombre = ?
+            UPDATE roles SET nombre = ?
             WHERE id = ?";
 
         $data = array($role_info->name,
@@ -36,7 +36,7 @@ class RolesUsers extends MethodsCrud {
     }
 
     public function delete_role ($id_role) {
-        $query = "DELETE FROM clubs_itesi.roles WHERE id = ?";
+        $query = "DELETE FROM roles WHERE id = ?";
 
         $data = array($id_role);
 

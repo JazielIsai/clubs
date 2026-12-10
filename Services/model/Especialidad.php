@@ -8,7 +8,7 @@ class Especialidad extends MethodsCrud {
     public function get_all_specialties () {
 
         $query = "
-                SELECT * FROM clubs_itesi.especialidad_miebro
+                SELECT * FROM especialidad_miebro
                 ";
         return $this->select_query($query);
     }
@@ -16,7 +16,7 @@ class Especialidad extends MethodsCrud {
     public function add_new_specialty ($specialty_info) {
 
         $query = "
-                INSERT INTO clubs_itesi.especialidad_miebro(nombre) VALUES (?);
+                INSERT INTO especialidad_miebro(nombre) VALUES (?);
                 ";
         $params = array($specialty_info->nombre);
         return $this->insert_query($query, array($params));
@@ -24,7 +24,7 @@ class Especialidad extends MethodsCrud {
 
     public function update_specialty ($specialty_info) {
         $query = "
-                UPDATE clubs_itesi.especialidad_miebro SET nombre = ?
+                UPDATE especialidad_miebro SET nombre = ?
                 WHERE id = ?";
 
         $data = array($specialty_info->nombre,
@@ -33,7 +33,7 @@ class Especialidad extends MethodsCrud {
     }
 
     public function delete_specialty ($id_specialty) {
-            $query = "DELETE FROM clubs_itesi.especialidad_miebro WHERE id = ?";
+            $query = "DELETE FROM especialidad_miebro WHERE id = ?";
 
             $data = array($id_specialty);
 

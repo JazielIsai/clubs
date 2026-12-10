@@ -12,14 +12,14 @@ class PlanAnual extends MethodsCrud {
     public function get_all_planAnual () {
 
         $query = "
-                    SELECT * FROM clubs_itesi.archivos_plan_anual_club
+                    SELECT * FROM archivos_plan_anual_club
                 ";
         return $this->select_query($query);
     }
 
     public function get_plan_anual_by_club_id ($id_club) {
         $query = "
-                    SELECT * FROM clubs_itesi.archivos_plan_anual_club WHERE id_club = ?
+                    SELECT * FROM archivos_plan_anual_club WHERE id_club = ? ORDER BY id DESC
                 ";
 
         $params = array($id_club);
@@ -29,11 +29,11 @@ class PlanAnual extends MethodsCrud {
 
     public function add_new_planAnual ($plan_info, $nameClub) {
 
-        $path_destination = './clubs_files/' . $plan_info->id_club . '_' . $nameClub . '/plan_anual/' ;
+        $path_destination = './clubs_files/' . (int)$plan_info->id_club . '_' . UploadDocument::safe_folder_name($nameClub) . '/plan_anual/';
 
-        $response = $this->uploadDocument->upload_file($_FILES['file_plan_anual'], $path_destination, 2097152);
+        $response = $this->uploadDocument->upload_file($_FILES['file_plan_anual'] ?? null, $path_destination, 2097152);
 
-        if ($response['upload']) {
+        if (UploadDocument::uploaded($response)) {
             $query = "
                         INSERT INTO archivos_plan_anual_club (nombre, ruta, id_club) 
                         VALUES (?, ?, ?);

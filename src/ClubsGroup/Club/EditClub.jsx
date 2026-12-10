@@ -1,13 +1,12 @@
 import React, {useEffect, useState} from 'react'
-import {AlertToast, requestPost} from '../../helpers';
+import {AlertToast, requestPost, isOkResponse} from '../../helpers';
 import { useForm } from '../../hooks/useForm';
-import {useNavigate, useParams} from "react-router-dom";
+import {useParams} from "react-router-dom";
 import {useDataCollectionRequest} from "../../hooks/useDataCollectionRequest";
-import {urlDBLogin} from "../../Shared/baseUrl";
+import {buildFileUrl} from "../../helpers/fileUrl";
 
 export const EditClub = () => {
 
-    const navigate = useNavigate();
     const { club_id } = useParams();
 
     const { dataForm, onInputChange, onResetForm } = useForm({});
@@ -57,7 +56,8 @@ export const EditClub = () => {
         if ( getRowClub ) {
             onResetForm(getRowClub);
         }
-
+    // onResetForm cambia en cada render; solo debe correr cuando llegan los datos del club.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [getRowClub] );
 
     const handleChangePlanAnual = (e) => {
@@ -75,6 +75,9 @@ export const EditClub = () => {
 
     const updateFilePlanAnual = () => {
 
+        if (!planAnual) return; // no se eligió archivo nuevo
+
+
         const body = {
             nombre: planAnual?.name,
             "id_club": parseInt(club_id),
@@ -88,8 +91,11 @@ export const EditClub = () => {
 
         requestPost('add_new_planAnual', formData)
             .then( response => {
-                console.log(response);
-                AlertToast('Plan anual actualizado correctamente', 'success', 3000);
+                if (isOkResponse(response)) {
+                    AlertToast('Plan anual actualizado correctamente', 'success', 3000);
+                } else {
+                    AlertToast(response.trim() || 'No se pudo subir el archivo', 'error', 3000);
+                }
             } )
             .catch( err => {
                 console.log(err);
@@ -98,6 +104,9 @@ export const EditClub = () => {
     }
 
     const updateFileActaConstitutiva = () => {
+
+        if (!actaConstitutiva) return; // no se eligió archivo nuevo
+
 
         const body = {
             nombre: actaConstitutiva?.name,
@@ -111,8 +120,11 @@ export const EditClub = () => {
 
         requestPost('add_new_acta', formData)
             .then( response => {
-                console.log(response);
-                AlertToast('Acta constitutiva actualizada correctamente', 'success', 3000);
+                if (isOkResponse(response)) {
+                    AlertToast('Acta constitutiva actualizada correctamente', 'success', 3000);
+                } else {
+                    AlertToast(response.trim() || 'No se pudo subir el archivo', 'error', 3000);
+                }
             })
             .catch( err => {
                 console.log(err);
@@ -121,6 +133,9 @@ export const EditClub = () => {
     }
 
     const updateFileLogo = () => {
+
+        if (!logo) return; // no se eligió archivo nuevo
+
 
             const body = {
                 nombre: logo?.name,
@@ -134,8 +149,11 @@ export const EditClub = () => {
 
             requestPost('add_logo', formData)
                 .then( response => {
-                    console.log(response);
-                    AlertToast('Logo actualizado correctamente', 'success', 3000);
+                    if (isOkResponse(response)) {
+                        AlertToast('Logo actualizado correctamente', 'success', 3000);
+                    } else {
+                        AlertToast(response.trim() || 'No se pudo subir el archivo', 'error', 3000);
+                    }
                 })
                 .catch( err => {
                     console.log(err);
@@ -165,14 +183,14 @@ export const EditClub = () => {
         requestPost('update_club', formData)
             .then( response => {
                 console.log(response);
-                if (response.trim() == 1) {
-                    AlertToast('Edicción exitoso', 'success', 3000);
+                if (isOkResponse(response)) {
+                    AlertToast('Edición exitosa', 'success', 3000);
 
                     updateFilePlanAnual();
                     updateFileActaConstitutiva();
                     updateFileLogo();
                 } else {
-                    AlertToast('Edicción fallida', 'error', 3000);
+                    AlertToast('Edición fallida', 'error', 3000);
                 }
             })
             .catch( err => {
@@ -181,17 +199,21 @@ export const EditClub = () => {
     }
 
     const handleViewPlanAnual = (e) => {
-        window.open(urlDBLogin.concat(getPlanAnualByClub?.ruta.split(2, getPlanAnualByClub?.ruta.length)), '_blank');
+        // Antes se usaba ruta.split(2, ...), que partía la ruta en cada "2" y armaba una URL rota.
+        const url = buildFileUrl(getPlanAnualByClub?.ruta);
+        url ? window.open(url, '_blank') : AlertToast('El club no tiene plan anual', 'info', 3000);
     }
 
     const handleViewActaConstitutiva = (e) => {
-        window.open(urlDBLogin.concat(getActaConstitutivaByClub?.ruta.split(2, getActaConstitutivaByClub?.ruta.length)), '_blank');
+        const url = buildFileUrl(getActaConstitutivaByClub?.ruta);
+        url ? window.open(url, '_blank') : AlertToast('El club no tiene acta constitutiva', 'info', 3000);
     }
     
     return (
         <section className="container" >
 
-            <h2> Editar Club </h2>
+            <div className='ap-eyebrow'>Club</div>
+            <h1 className='mb-4'>Editar club</h1>
 
             <div className="" id="">
                 <form className="mt-4" >
@@ -238,7 +260,7 @@ export const EditClub = () => {
                                                     <option
                                                         key={index}
                                                         value={category.id}
-                                                        selected={category.nombre == getRowClub?.categoria_club ? 'selected' : false}
+                                                        selected={category.nombre === getRowClub?.categoria_club ? 'selected' : false}
                                                     >
                                                         {category.nombre}
                                                     </option>
@@ -267,7 +289,7 @@ export const EditClub = () => {
                                                     <option
                                                         key={index}
                                                         value={campus.id}
-                                                        selected={campus.nombre == getRowClub?.plantel ? true : false}
+                                                        selected={campus.nombre === getRowClub?.plantel ? true : false}
                                                     >
                                                         {campus.nombre}
                                                     </option>
@@ -291,7 +313,7 @@ export const EditClub = () => {
                                                 <option
                                                     key={index}
                                                     value={speciality.id}
-                                                    selected={speciality.nombre == getRowClub?.especialidad_club ? true : false}
+                                                    selected={speciality.nombre === getRowClub?.especialidad_club ? true : false}
                                                 >
                                                     {speciality.nombre}
                                                 </option>
@@ -358,7 +380,7 @@ export const EditClub = () => {
                             <div className={'d-flex justify-content-center align-content-center m-auto '}>
                                 <img
                                     className={'figure-img w-50 h-25'}
-                                    src={urlDBLogin.concat(getLogoByClub?.ruta.split(2, getLogoByClub?.ruta.length))}
+                                    src={buildFileUrl(getLogoByClub?.ruta, '')}
                                     alt={getLogoByClub?.nombre}
 
                                 />

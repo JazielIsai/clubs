@@ -1,25 +1,14 @@
 import React from 'react'
 
-export const CardNumeric = ({ numeric = '10', description = 'description', icon, styles = {} }) => {
+/** Indicador numérico: ícono en recuadro de color, valor grande y etiqueta. */
+export const CardNumeric = ({ numeric, description, icon, tone = 'blue', styles = {} }) => {
   return (
-    <div class="col-xl-3 col-sm-6 col-12" style={styles}>
-        <div class="card">
-            <div class="card-content">
-                <div class="card-body">
-                    <div class="row ">
-                        <div class="col-4">
-                            {icon}
-                        </div>
-                        <div class="col-8">
-                            <div className='me-3' style={{textAlign: 'end'}}>
-                                <h3 className=''>{numeric}</h3>
-                                <span className=''>{description}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div className={`ap-stat tone-${tone}`} style={styles}>
+      { icon && <div className="ap-stat-icon" aria-hidden="true">{icon}</div> }
+      <div>
+        <div className="ap-stat-value">{numeric ?? '—'}</div>
+        <div className="ap-stat-label">{description}</div>
+      </div>
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { ViewActivities } from './ViewActivities'
 export const Activities = () => {
 
   const navigate = useNavigate();
-  const { club_id, club_name } = useParams();
+  const { club_id } = useParams();
   const { user } = useContext(AuthContext);
 
   const handleGoAddActivity = () => {
@@ -19,11 +19,12 @@ export const Activities = () => {
 
   return (
     <div className='container'>
-        <div>
-            <h1 className={'fs-2 mt-2 mb-0 text-capitalize'} >Actividades</h1>
-        </div>
-        <div className='d-flex justify-content-end'>
-            <button onClick={handleGoAddActivity} className='btn btn-outline-primary'> Agregar una nueva actividad </button>
+        <div className='ap-page-header'>
+            <div>
+                <div className='ap-eyebrow'>Club</div>
+                <h1>Actividades</h1>
+            </div>
+            <button onClick={handleGoAddActivity} className='btn btn-primary'>Nueva actividad</button>
         </div>
         <div className=''>
             <ViewActivities />

@@ -9,7 +9,7 @@ class Incidencias extends MethodsCrud
     }
 
     public function get_all_incidencias(){
-        $query="SELECT * FROM clubs_itesi.incidencias;";
+        $query="SELECT * FROM incidencias;";
 
         echo $this->select_query($query);
     }

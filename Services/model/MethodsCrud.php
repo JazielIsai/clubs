@@ -3,37 +3,27 @@
 class MethodsCrud extends DBCnx
 {
 
-    public function __construct($db) {
+    public function __construct($db = null) {
         parent::__construct($db);
     }
 
     protected function select_query ($query, $params = []) {
         try {
-            $data = array();
-
             $prepare_consult = $this->Connection()->prepare($query);
+            $prepare_consult->execute($params ?: null);
 
-            if ($params) {
-                $prepare_consult->execute($params);
-            } else {
-                $prepare_consult->execute();
-            }
-
-            if ($prepare_consult->rowCount()) {
-
-                while ($row = $prepare_consult->fetch(PDO::FETCH_ASSOC)) {
-                    $data[] = $row;
-                }
-            }
+            $data = $prepare_consult->fetchAll(PDO::FETCH_ASSOC);
 
             $prepare_consult = null;
             $this->Disconnect();
 
             return $data;
 
-        } catch (Error $err) {
-            echo 'Error in the method select_query -> '.$err;
-            return false;
+        } catch (Throwable $err) {
+            // PDOException no hereda de Error: antes no se capturaba y rompía la respuesta.
+            error_log('Error in the method select_query -> ' . $err->getMessage());
+            $this->Disconnect();
+            return [];
         }
 
     }
@@ -48,15 +38,15 @@ class MethodsCrud extends DBCnx
             }
 
             $id = $this->pdo->lastInsertId();
-            error_log("the last insert id: ".$id);
 
             $prepare_query = null;
             $this->Disconnect();
 
             return $id;
 
-        } catch (Error $err) {
-            echo 'Error in the method insert_query' . $err;
+        } catch (Throwable $err) {
+            error_log('Error in the method insert_query -> ' . $err->getMessage());
+            $this->Disconnect();
             return false;
         }
 
@@ -67,18 +57,24 @@ class MethodsCrud extends DBCnx
 
             $prepare_query = $this->Connection()->prepare($query);
 
+            $rowCount = 0;
             foreach ($data as $row) {
                 $prepare_query->execute($row);
+                $rowCount += $prepare_query->rowCount();
             }
-
-            $rowCount = $prepare_query->rowCount();
 
             $prepare_query = null;
             $this->Disconnect();
 
             return $rowCount;
 
-        } catch (Error $err) {
+        } catch (Throwable $err) {
+            error_log('Error in the method update_delete_query -> ' . $err->getMessage());
+            $this->Disconnect();
+            // 1451: se intenta borrar/cambiar un registro que otros usan (llave foránea).
+            if ($err instanceof PDOException && ($err->errorInfo[1] ?? null) === 1451) {
+                return 'Error: in use.';
+            }
             return false;
         }
     }

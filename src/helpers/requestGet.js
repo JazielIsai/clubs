@@ -1,14 +1,14 @@
-import { urlDB } from "../Shared/baseUrl";
+import { apiFetch } from "./apiFetch";
 
 export async function requestGet (serviceName) {
 
     try {
-        const responseGet = await fetch(urlDB.concat(serviceName))
-        const response = responseGet.text();
-        return response;
+        const responseGet = await apiFetch(serviceName);
+        return await responseGet.text();
 
-    }catch (err) {
-        console.log(err)
+    } catch (err) {
+        console.log(err);
+        return '';
     }
-    
+
 }

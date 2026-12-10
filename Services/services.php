@@ -1,23 +1,34 @@
 <?php
 
+// Orígenes que pueden llamar a la API con la cookie de sesión. Antes se aceptaba
+// cualquier origen con credenciales, lo que permitía a otro sitio leer los datos
+// usando la sesión del usuario.
+const ALLOWED_ORIGINS = [
+    'https://clubs.isai-dev.com',
+    'https://www.clubs.isai-dev.com',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'http://localhost',
+];
+
 function cors() {
-    // Allow from any origin
-    if (isset($_SERVER['HTTP_ORIGIN'])) {
-        // Decide if the origin in $_SERVER['HTTP_ORIGIN'] is one
-        // you want to allow, and if so:
-        header("Access-Control-Allow-Origin: {$_SERVER['HTTP_ORIGIN']}");
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+
+    if ($origin !== '' && in_array($origin, ALLOWED_ORIGINS, true)) {
+        header("Access-Control-Allow-Origin: {$origin}");
         header('Access-Control-Allow-Credentials: true');
         header('Access-Control-Max-Age: 86400');    // cache for 1 day
+        header('Vary: Origin');
     }
+
     // Access-Control headers are received during OPTIONS requests
     if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
 
         if (isset($_SERVER['HTTP_ACCESS_CONTROL_REQUEST_METHOD']))
-            // may also be using PUT, PATCH, HEAD etc
             header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
 
         if (isset($_SERVER['HTTP_ACCESS_CONTROL_REQUEST_HEADERS']))
-            header("Access-Control-Allow-Headers: {$_SERVER['HTTP_ACCESS_CONTROL_REQUEST_HEADERS']}");
+            header("Access-Control-Allow-Headers: Content-Type");
 
         exit(0);
     }
@@ -49,6 +60,8 @@ include_once './model/LogoClub.php';
 include_once './model/profile_user.php';
 
 include_once './Controller/UploadDocument.php';
+include_once './Controller/Auth.php';
+include_once './Controller/Authorization.php';
 
 $services_users = new Users();
 $services_clubes = new Clubes();
@@ -73,7 +86,23 @@ $services_profile_user = new ProfileUser();
 
 $servicesName = $_GET['servicesName'] ?? '';
 
+Auth::start_session();
+$auth = new Auth();
+
+// Valida sesión y permisos antes de ejecutar cualquier servicio (ver Controller/Authorization.php).
+authorize_request($servicesName, $auth);
+
 switch ($servicesName){
+    // Sesión
+    case 'check_session':
+        echo secure_json_encode($auth->is_logged() ? array($auth->user()) : 'Error: unauthorized.');
+        break;
+
+    case 'logout':
+        $auth->logout();
+        echo secure_json_encode(1);
+        break;
+
     //Services to table roles users
     case 'get_all_roles':
         echo secure_json_encode($services_roles_user->get_all_roles());
@@ -89,10 +118,15 @@ switch ($servicesName){
         break;
 
     case 'existing_user':
-        if ( isset($_GET['email'], $_GET['password'] ) ){
-            echo json_encode($services_users->existing_user($_GET['email'], $_GET['password']));
+        // Las credenciales llegan por POST: en la URL (GET) quedaban en logs e historial.
+        if ( isset($_POST['email'], $_POST['password']) ) {
+            $login = $services_users->existing_user($_POST['email'], $_POST['password']);
+            if (is_array($login) && isset($login[0]['id'])) {
+                $auth->login($login[0]);
+            }
+            echo secure_json_encode($login);
         } else {
-            echo 'Error: missing id.';
+            echo secure_json_encode('Error: missing info.');
         }
         break;
 
@@ -104,26 +138,53 @@ switch ($servicesName){
         break;
 
     case 'update_user':
-        if (!isset($_POST['user_info']))
+        if (!isset($_POST['user_info'])) {
             echo 'Error: missing info.';
-        else
-            echo ($services_users->update_user(secure_json_decode($_POST['user_info'])));
+            break;
+        }
+        $user_info = secure_json_decode($_POST['user_info']);
+        if (is_object($user_info) && !$auth->is_admin()) {
+            // Un usuario que no es administrador solo edita su nombre, correo y contraseña:
+            // su rol y su club se conservan aunque los mande en la petición.
+            $current = $services_users->get_user_by_id($user_info->id ?? 0);
+            if (empty($current)) {
+                echo 'Error: missing info.';
+                break;
+            }
+            $user_info->id_rol = $current[0]['id_rol'];
+            $user_info->id_club = $current[0]['id_club'];
+        }
+        echo ($services_users->update_user($user_info));
         break;
     case 'update_role_user':
-        if (!isset($_POST['user_rol_info']))
+        if (!isset($_POST['user_rol_info'])) {
             echo 'Error: missing info.';
-        else
-            echo ($services_users->update_role_user(secure_json_decode($_POST['user_rol_info'])));
+            break;
+        }
+        $user_rol_info = secure_json_decode($_POST['user_rol_info']);
+        // Evita que el administrador se quite a sí mismo el acceso por accidente.
+        if ($auth->is_self($user_rol_info->id ?? 0)) {
+            echo 'Error: cannot change own role.';
+            break;
+        }
+        echo ($services_users->update_role_user($user_rol_info));
+        break;
+    case 'delete_user':
+        if (!isset($_POST['id_user'])) {
+            echo 'Error: missing info.';
+        } elseif ($auth->is_self($_POST['id_user'])) {
+            echo 'Error: cannot delete yourself.';
+        } else {
+            echo ($services_users->delete_user($_POST['id_user']));
+        }
         break;
     
     // phot of profile user
     case 'add_photo':
-        try {
+        if (!isset($_POST['photo_data'], $_POST['nameUser']))
+            echo 'Error: missing info.';
+        else
             echo ($services_profile_user->add_photo(secure_json_decode($_POST['photo_data']), $_POST['nameUser']));
-        } catch (Exception $e) {
-            echo $e->getMessage();
-        }
-
         break;
     
     case 'get_photo_by_user':
@@ -149,6 +210,8 @@ switch ($servicesName){
     case 'add_club':
         if (isset($_POST['club_info'])) {
             echo json_encode($services_clubes->add_club(json_decode($_POST['club_info'])));
+        } else {
+            echo 'Error: missing info.';
         }
         break;
 
@@ -159,7 +222,8 @@ switch ($servicesName){
             echo ($services_clubes->update_club(json_decode($_POST['club_info'])));
         break;
 
-    case 'delete club':
+    case 'delete_club':
+    case 'delete club': // nombre anterior, se mantiene por compatibilidad
         if (!isset($_POST['id_club']))
             echo 'Error: missing id.';
         else
@@ -229,6 +293,20 @@ switch ($servicesName){
             echo 'Error: missing info.';
         else
             echo ($services_evidences->update_evidence(secure_json_decode($_POST['evidence_info'])));
+        break;
+
+    case 'get_evidence_by_id':
+        if (isset($_GET['id_evidence']))
+            echo secure_json_encode($services_evidences->get_evidence_by_id($_GET['id_evidence']));
+        else
+            echo 'Error: missing id.';
+        break;
+
+    case 'delete_evidence':
+        if (isset($_POST['id_evidence']))
+            echo secure_json_encode($services_evidences->delete_evidence($_POST['id_evidence']));
+        else
+            echo 'Error: missing id.';
         break;
 
     case 'add_evidence':
@@ -333,8 +411,7 @@ switch ($servicesName){
     
     case 'add_type_activity':
         if (!isset($_POST['name_type_activity'])){
-            echo 'Error: missing info.
-                    ya mamaste';
+            echo 'Error: missing info.';
         } else {
             echo $services_type_activity->add_type_activity($_POST['name_type_activity']);
         }
@@ -577,8 +654,19 @@ switch ($servicesName){
         break;
 
     case 'get_activities_per_semester_by_club':
-        if (isset($_GET['activities_per_semester_by_club']))
-        echo secure_json_encode($services_activities->get_activities_per_semester_by_club($_GET['activities_per_semester_by_club']));
+        if (isset($_GET['activities_per_semester_by_club'], $_GET['fecha_inicio'], $_GET['fecha_final']))
+            echo secure_json_encode($services_activities->get_activities_per_semester_by_club(
+                $_GET['fecha_inicio'], $_GET['fecha_final'], $_GET['activities_per_semester_by_club']
+            ));
+        else
+            echo 'Error: missing info.';
+        break;
+
+    case 'get_report_by_club':
+        if (isset($_GET['club_id']))
+            echo secure_json_encode($services_activities->get_report_by_club($_GET['club_id']));
+        else
+            echo 'Error: missing info.';
         break;
 
     case 'get_incidents_by_activity':

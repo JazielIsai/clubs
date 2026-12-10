@@ -1,13 +1,13 @@
 import { useForm } from '../../hooks/useForm';
 import { useParams } from 'react-router-dom';
 import { useDataCollectionRequest } from '../../hooks/useDataCollectionRequest';
-import { requestPost,AlertToast } from '../../helpers';
+import { requestPost,AlertToast, isOkResponse} from '../../helpers';
 //import { useFetch_RequestGet } from '../../hooks/useFetchGet'
 
 export const EditActivitie = () => {
 
   const { club_id, id_activitie } = useParams();
-  const { dataForm, onInputChange, onResetForm } = useForm({});
+  const { dataForm, onInputChange } = useForm({});
   
   const { dataCollectionRequest: getActivity } = useDataCollectionRequest(
     `get_activities_by_id&activities_id=${id_activitie}`,
@@ -66,10 +66,10 @@ export const EditActivitie = () => {
     requestPost('update_activity', formData)
         .then( response => {
             console.log(response);
-            if (response.trim() == 1) {
-                AlertToast('Edicción exitoso', 'success', 3000);
+            if (isOkResponse(response)) {
+                AlertToast('Edición exitosa', 'success', 3000);
             } else {
-                AlertToast('Edicción fallida', 'error', 3000);
+                AlertToast('Edición fallida', 'error', 3000);
             }
         })
         .catch( err => {
@@ -83,7 +83,7 @@ export const EditActivitie = () => {
   return (
     <div className='container'>
       <div className='row mt-4 mb-4 border-bottom  border-info'>
-        <h3 className='text-center mt-3 mb-3'> Editar actividad </h3>
+        <h1 className='mb-4'>Editar actividad</h1>
       </div>
         <form>
             
@@ -214,7 +214,7 @@ export const EditActivitie = () => {
                 <option selected disabled >{getActivity?.estatus}</option>
                 <option value="Realizada">Realizada</option>
                 <option value="Reagendada">Reagendada</option>
-                <option value="Candelada">Cancelada</option>
+                <option value="Cancelada">Cancelada</option>
                 <option value="Programada">Programada</option>
               </select>
               <label for="floatingSelect">Estatus</label>

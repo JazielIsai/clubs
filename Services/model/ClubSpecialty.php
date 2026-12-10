@@ -1,4 +1,3 @@
-
 <?php
 
 class ClubSpecialty extends MethodsCrud {

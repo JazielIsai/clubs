@@ -1,59 +1,145 @@
-import React from 'react'
+import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom';
+import { useForm } from '../../hooks/useForm';
+import { useDataCollectionRequest } from '../../hooks/useDataCollectionRequest';
+import { AlertError, AlertSuccess, requestPost, isOkResponse } from '../../helpers';
+import { validateEmail } from '../../helpers/Validation';
+
+const initialForm = {
+  nombre: '',
+  correo: '',
+  contraseña: '',
+  confirm_contraseña: '',
+  id_rol: '',
+  id_club: '',
+};
+
+// Mensajes del backend (add_user) traducidos para el usuario.
+const backendErrors = {
+  'User already exists': 'Ya existe un usuario con ese correo',
+  'Password must have at least 6 characters': 'La contraseña debe tener al menos 6 caracteres',
+  'Password did not match': 'Las contraseñas no coinciden',
+};
 
 export const RegisterUser = () => {
+
+  const navigate = useNavigate();
+
+  const { dataForm, onInputChange, onResetForm } = useForm(initialForm);
+  const [sending, setSending] = useState(false);
+
+  const { dataCollectionRequest: roles } = useDataCollectionRequest('get_all_roles', 'all');
+  const { dataCollectionRequest: clubs } = useDataCollectionRequest('get_all_clubs', 'all');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    const { nombre, correo, contraseña, confirm_contraseña, id_rol, id_club } = dataForm;
+
+    if (!nombre.trim() || !correo.trim() || !contraseña || !id_rol) {
+      AlertError('Faltan datos', 'Nombre, correo, contraseña y rol son obligatorios');
+      return;
+    }
+
+    const emailError = validateEmail(correo);
+    if (emailError) {
+      AlertError('Correo inválido', emailError);
+      return;
+    }
+
+    if (contraseña.length < 6) {
+      AlertError('Contraseña', 'La contraseña debe tener al menos 6 caracteres');
+      return;
+    }
+
+    if (contraseña !== confirm_contraseña) {
+      AlertError('Contraseña', 'Las contraseñas no coinciden');
+      return;
+    }
+
+    const body = {
+      nombre: nombre.trim(),
+      correo: correo.trim(),
+      contraseña,
+      confirm_contraseña,
+      id_rol: parseInt(id_rol),
+      id_club: id_club === '' ? null : parseInt(id_club),
+    };
+
+    const formData = new FormData();
+    formData.append('user_info', JSON.stringify(body));
+
+    setSending(true);
+
+    requestPost('add_user', formData)
+      .then( (response) => {
+        if (isOkResponse(response)) {
+          AlertSuccess('Usuario creado', `El usuario ${body.nombre} se registró correctamente`);
+          onResetForm();
+          navigate('/admin/viewUsers');
+          return;
+        }
+
+        const key = Object.keys(backendErrors).find( k => response.includes(k) );
+        AlertError('Error', key ? backendErrors[key] : 'No se pudo registrar el usuario');
+      })
+      .finally( () => setSending(false) );
+  }
+
   return (
     <section className='container'>
-      
-      <h2 className='mt-3 mb-3'> Registrar Usuarios </h2>
 
-      <form>
-        
+      <div className='ap-eyebrow'>Usuarios</div>
+      <h1 className='mb-4'>Crear usuario</h1>
+
+      <form onSubmit={handleSubmit}>
+
         <div className="form-group mt-3">
-          <label for="name_user"> Nombre del Usuario: </label>
-          <input type="text" className="form-control" id="name_user" placeholder="Ej: Juan" name="name_user" />
+          <label htmlFor="nombre"> Nombre del Usuario: </label>
+          <input type="text" className="form-control" id="nombre" placeholder="Ej: Juan Pérez" name="nombre" value={dataForm.nombre} onChange={onInputChange} />
         </div>
-        
+
         <div className="form-group mt-3">
-          <label for="last_name_user"> Apellido del Usuario: </label>
-          <input type="text" className="form-control" id="last_name_user" placeholder="Ej: Perez" name="last_name_user" />
+          <label htmlFor="correo"> Email del Usuario: </label>
+          <input type="email" className="form-control" id="correo" placeholder="Ej: juan@itesi.edu.mx" name="correo" value={dataForm.correo} onChange={onInputChange} />
         </div>
-        
+
         <div className="form-group mt-3">
-          <label for="email_user"> Email del Usuario: </label>
-          <input type="text" className="form-control" id="email_user" placeholder="Ej:" name="email_user" />
+          <label htmlFor="contraseña"> Contraseña del Usuario: </label>
+          <input type="password" autoComplete="new-password" className="form-control" id="contraseña" placeholder="Mínimo 6 caracteres" name="contraseña" value={dataForm.contraseña} onChange={onInputChange} />
         </div>
-        
+
         <div className="form-group mt-3">
-          <label for="password_user"> Contraseña del Usuario: </label>
-          <input type="text" className="form-control" id="password_user" placeholder="Ej:" name="password_user" />
+          <label htmlFor="confirm_contraseña"> Confirmar Contraseña del Usuario: </label>
+          <input type="password" autoComplete="new-password" className="form-control" id="confirm_contraseña" name="confirm_contraseña" value={dataForm.confirm_contraseña} onChange={onInputChange} />
         </div>
-        
+
         <div className="form-group mt-3">
-          <label for="password_user"> Confirmar Contraseña del Usuario: </label>
-          <input type="text" className="form-control" id="password_user" placeholder="Ej:" name="password_user" />
-        </div>
-        
-        <div className="form-group mt-3">
-          <label for="role_user"> Rol del Usuario: </label>
-          <select className="form-control" id="role_user" name="role_user">
-            <option value="1">Administrador</option>
-            <option value="2">Lider</option>
-            <option value="3">Miembro</option>
+          <label htmlFor="id_rol"> Rol del Usuario: </label>
+          <select className="form-control" id="id_rol" name="id_rol" value={dataForm.id_rol} onChange={onInputChange}>
+            <option value="" disabled> Selecciona un rol </option>
+            {
+              roles?.map( (rol) => (
+                <option key={rol.id} value={rol.id}> {rol.nombre} </option>
+              ))
+            }
           </select>
         </div>
 
-        <div className="form-group mt-3">  
-          <label for="club_user"> Club del Usuario: </label>
-          <select className="form-control" id="club_user" name="club_user">
-            <option value={'none'}> No pertenece a ningun Club </option>
-            <option value="1">Ajedrez</option>
-            <option value="2">Futbol</option>
-            <option value="3">Basquetbol</option>
+        <div className="form-group mt-3">
+          <label htmlFor="id_club"> Club del Usuario: </label>
+          <select className="form-control" id="id_club" name="id_club" value={dataForm.id_club} onChange={onInputChange}>
+            <option value=""> No pertenece a ningún club </option>
+            {
+              clubs?.map( (club) => (
+                <option key={club.id} value={club.id}> {club.name} </option>
+              ))
+            }
           </select>
         </div>
 
         <div className="mt-3 d-flex justify-content-end">
-          <input type="submit" className="btn btn-success" value="Guardar Club" id="" />
+          <input type="submit" className="btn btn-success" value={sending ? 'Guardando…' : 'Guardar usuario'} disabled={sending} />
         </div>
 
       </form>

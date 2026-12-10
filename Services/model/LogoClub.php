@@ -12,7 +12,7 @@ class LogoClub extends MethodsCrud
     }
 
     public function get_logo_by_club ($id_club) {
-        $query = "SELECT id, nombre, ruta FROM logo_clubs WHERE id_club = ?";
+        $query = "SELECT id, nombre, ruta FROM logo_clubs WHERE id_club = ? ORDER BY id DESC";
 
         $params = array($id_club);
 
@@ -21,27 +21,40 @@ class LogoClub extends MethodsCrud
 
     public function add_logo($logo_data, $nameClub) {
 
-        $path_destination = './clubs_files/' . $logo_data->id_club . '_' . $nameClub . '/logo/' ;
+        if (!is_object($logo_data) || empty($logo_data->id_club)) {
+            return 'Error: missing info.';
+        }
 
-        $response = $this->uploadDocument->upload_file($_FILES['file_logo'], $path_destination, 2097152);
+        $id_club = (int)$logo_data->id_club;
+        $path_destination = './clubs_files/' . $id_club . '_' . UploadDocument::safe_folder_name($nameClub) . '/logo/';
 
-        if ($response['upload']) {
+        $response = $this->uploadDocument->upload_file($_FILES['file_logo'] ?? null, $path_destination, 2097152);
 
-            $query = "
-                        INSERT INTO logo_clubs (nombre, ruta, id_club)
-                        VALUES (?, ?, ?);
-                     ";
-
-            $data = array(
-                $logo_data->nombre,
-                $response['file_destination'],
-                $logo_data->id_club
-            );
-
-            return $this->insert_query($query, array($data));
-        } else {
+        if (!UploadDocument::uploaded($response)) {
             return $response;
         }
 
+        // Un club tiene un solo logo: si ya existe se reemplaza. Antes se insertaba
+        // otra fila, la pantalla seguía mostrando el logo viejo y el club aparecía
+        // duplicado en get_all_clubs (LEFT JOIN logo_clubs).
+        $current = $this->get_logo_by_club($id_club);
+
+        if (count($current) > 0) {
+            $query = "UPDATE logo_clubs SET nombre = ?, ruta = ? WHERE id = ?";
+            $data = array($logo_data->nombre ?? null, $response['file_destination'], $current[0]['id']);
+
+            $result = $this->update_delete_query($query, array($data));
+
+            if ($result !== false) {
+                UploadDocument::delete_file($current[0]['ruta']);
+            }
+
+            return $result;
+        }
+
+        $query = "INSERT INTO logo_clubs (nombre, ruta, id_club) VALUES (?, ?, ?);";
+        $data = array($logo_data->nombre ?? null, $response['file_destination'], $id_club);
+
+        return $this->insert_query($query, array($data));
     }
 }

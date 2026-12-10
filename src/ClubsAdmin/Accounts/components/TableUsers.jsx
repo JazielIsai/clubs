@@ -1,148 +1,92 @@
-import React, { useEffect, useState } from 'react';
+import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useFetch_RequestGet } from '../../../hooks/useFetchGet';
-import {AlertError, AlertToast, requestPost} from "../../../helpers";
-import {stringify} from "query-string";
+import { AuthContext } from '../../../Auth';
+import { DataTableEdit } from '../../../components/DataTable';
+import { useDataCollectionRequest } from '../../../hooks/useDataCollectionRequest';
+import { AlertError, AlertToast, isOkResponse, requestPost } from '../../../helpers';
+import { confirmDialog } from '../../../helpers/Alerts/AlertConfirmDialog';
+
+const formatDate = (value) => {
+    if (!value) return '';
+    const date = new Date(String(value).replace(' ', 'T'));
+    return Number.isNaN(date.getTime())
+        ? value
+        : date.toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric' });
+}
 
 export const TableUsers = () => {
 
     const navigate = useNavigate();
+    const { user: currentUser } = useContext(AuthContext);
 
+    const { dataCollectionRequest: users, setDataCollectionRequest: setUsers } = useDataCollectionRequest('get_all_users', 'all');
+    const { dataCollectionRequest: roles } = useDataCollectionRequest('get_all_roles', 'all');
 
-    const {data: users } = useFetch_RequestGet('get_all_users');
-    const {data: roles } = useFetch_RequestGet('get_all_roles');
+    const isMe = (row) => String(row.id) === String(currentUser?.user_id);
 
-    const [getColumnUsers, setColumUsers] = useState(null);
-    const [getDataUsers, setDataUsers] = useState(null);
-    const [getDataRoles, setDataRoles] = useState(null);
-
-    useEffect( () => {
-        try {
-            setDataRoles(JSON.parse(roles));
-            setColumUsers(JSON.parse(users)[0]);
-            setDataUsers(JSON.parse(users));
-        }
-        catch (err) {
-            console.log(err);
-        }
-
-    }, [users,roles] )
-
-
-
-    const handleNavigateEditUser = (id) => {
-        console.log("id_user: ", id);
-        navigate(`/admin/updateUser/${id}`);
-    }
-    
-    const handleUpdateRolUser = (e) => {
-
-
-        console.log("Rol", JSON.parse(e.target.value).id_rol);
-        console.log("Id", JSON.parse(e.target.value).id_user);
-
-        const body = {
-            id_rol: JSON.parse(e.target.value).id_rol,
-            id: JSON.parse(e.target.value).id_user
-        }
-
-        console.log("body ->", body);
+    const handleChangeRole = async (value, row) => {
+        const previous = row.id_rol;
+        const id_rol = parseInt(value, 10);
+        setUsers( rows => rows.map( r => r.id === row.id ? { ...r, id_rol } : r ) );
 
         const formData = new FormData();
-        formData.append('user_rol_info', JSON.stringify(body));
+        formData.append('user_rol_info', JSON.stringify({ id: row.id, id_rol }));
 
-        requestPost('update_role_user', formData)
-            .then( (response) => {
-                console.log(response.trim());
-                if (response.trim() == '1') {
-                    AlertToast('Rol actualizado correctamente','success',3000);
-                } else {
-                    AlertError('Error', 'No se pudo actualizar el rol del miembro');
-                }
-            } )
-            .catch( (error) => {
-                console.log(error);
-            } );
-
+        const response = await requestPost('update_role_user', formData);
+        if (isOkResponse(response)) {
+            AlertToast('Rol actualizado', 'success', 2500);
+        } else {
+            setUsers( rows => rows.map( r => r.id === row.id ? { ...r, id_rol: previous } : r ) );
+            AlertError('Error', response.includes('own role')
+                ? 'No puedes cambiar tu propio rol.'
+                : 'No se pudo actualizar el rol del usuario.');
+        }
     }
 
-    const handleDelete = (id) => {
+    // Antes el botón "Eliminar" no hacía nada: su función estaba vacía y no existía el servicio.
+    const handleDelete = async (row) => {
+        const confirmed = await confirmDialog('¿Eliminar usuario?', `${row.nombre} (${row.correo}) ya no podrá iniciar sesión.`);
+        if (!confirmed) return;
 
+        const formData = new FormData();
+        formData.append('id_user', row.id);
+
+        const response = await requestPost('delete_user', formData);
+        if (isOkResponse(response)) {
+            setUsers( rows => rows.filter( r => r.id !== row.id ) );
+            AlertToast('Usuario eliminado', 'success', 2500);
+        } else {
+            AlertError('Error', response.includes('yourself')
+                ? 'No puedes eliminar tu propia cuenta.'
+                : 'No se pudo eliminar el usuario.');
+        }
     }
 
     return (
-        <div>
-          
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead>
-                         <tr>
-                            {
-                                getColumnUsers !== null &&
-                                getColumnUsers !== undefined && 
-                                    Object.keys(getColumnUsers).map( (keyRow, index) => {
-                                        
-                                        if (keyRow == 'id') { return null; }
-                                        
-                                        keyRow = keyRow.replace(/(^\w{1})|(\s+\w{1})/g, letra => letra.toUpperCase());
-
-                                        return(
-                                            <th key={index} scope="col"> {keyRow} </th>
-                                        )
-
-                                    })
-
-                            }
-                            <th scope="col"> Editar usuario </th>
-                            <th scope="col"> Eliminar</th>
-
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {
-                            getDataUsers !== null &&
-                            getDataUsers !== undefined && 
-                                getDataUsers.map( (user, index) => (
-                                    <tr key={index}>
-
-                                        {/* <th scope="row"> {club?.id_club} </th> */}
-                                        <td> { user?.nombre } </td>
-                                        <td> {user?.correo} </td>
-                                        <td>  {user?.fecha_creacion} </td>
-                                        <td>
-                                            <div className="">
-                                                <select className="form-select" onChange={handleUpdateRolUser}>
-                                                    <option disable="true" selected >{user?.rol_usuario}</option>
-                                                    {
-                                                        getDataRoles &&
-                                                        getDataRoles.map( (role, index) => (
-                                                            role?.nombre !== user?.rol_usuario &&
-
-                                                            <option
-                                                                key={index}
-                                                                value={JSON.stringify({id_rol:role?.id, id_user:user?.id})}
-                                                            >
-                                                                {role?.nombre}
-                                                             </option>
-                                                        ))
-                                                    }
-                                                </select>
-                                            </div>
-                                        </td>
-
-                                        <td>
-                                            <button onClick={()=>handleNavigateEditUser(user?.id)} class="btn btn-primary"> Editar </button>
-                                        </td>
-                                        <td>
-                                            <button onClick={()=>handleDelete(user?.id)} className="btn btn-danger"> Eliminar </button>
-                                        </td>
-
-                                    </tr>
-                                ))
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <DataTableEdit
+            caption={<span className='visually-hidden'>Usuarios del sistema</span>}
+            rows={roles ? users : null}
+            emptyMessage='No hay usuarios registrados.'
+            columns={[
+                { headerName: 'Nombre', field: 'nombre', editable: false, hideable: false },
+                { headerName: 'Correo', field: 'correo', editable: false },
+                { headerName: 'Club', field: 'club', editable: false, filterable: true, renderCell: (value) => value ?? <span className='text-muted'>—</span> },
+                {
+                    headerName: 'Rol',
+                    field: 'id_rol',
+                    type: 'select',
+                    sortable: false,
+                    options: (roles ?? []).map( (rol) => ({ value: rol.id, label: rol.nombre }) ),
+                    onValueChange: handleChangeRole,
+                },
+                { headerName: 'Fecha de alta', field: 'fecha_creacion', editable: false, renderCell: (value) => <span className='text-nowrap'>{formatDate(value)}</span> },
+            ]}
+            actions={[
+                { label: 'Editar', iconName: 'edit', iconOnly: true, onClick: (row) => navigate(`/admin/updateUser/${row.id}`) },
+                { label: 'Eliminar', iconName: 'delete', iconOnly: true, variant: 'danger', onClick: (row) => isMe(row)
+                    ? AlertError('No permitido', 'No puedes eliminar tu propia cuenta.')
+                    : handleDelete(row) },
+            ]}
+        />
     )
 }

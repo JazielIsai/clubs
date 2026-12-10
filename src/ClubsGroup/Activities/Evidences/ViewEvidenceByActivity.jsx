@@ -1,7 +1,5 @@
-import React, {useState, useEffect, useContext} from "react";
-import {useNavigate, useParams} from "react-router-dom";
-import {AuthContext} from "../../../Auth";
-import {useDataCollectionRequest} from "../../../hooks/useDataCollectionRequest";
+import React, {useState} from "react";
+import {useParams} from "react-router-dom";
 import { Layout, Model } from "flexlayout-react";
 import {layoutEvidenceByActivity} from "./Layout/layoutEvidenceByActivity";
 import {FoldersEvidencies} from "./components/FoldersEvidencies";
@@ -9,16 +7,10 @@ import {ViewEvidencies} from "./components/ViewEvidencie";
 
 export const ViewEvidenceByActivity = () => {
 
-    const { activity_id, activity_name } = useParams();
-
-    const navigate = useNavigate();
+    const { activity_name } = useParams();
 
     const [model] = useState(Model.fromJson(layoutEvidenceByActivity));
 
-    const { dataCollectionRequest : getActivity } = useDataCollectionRequest(
-        '',
-        'row'
-    )
 
     const factory = (node, TabNode) => {
         let component = node.getComponent();

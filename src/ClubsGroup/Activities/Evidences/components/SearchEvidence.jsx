@@ -1,9 +1,6 @@
 import {useState, useEffect} from "react";
-import {useParams} from "react-router-dom";
 
 export const SearchEvidence = () => {
-
-    const { activity_id } = useParams();
 
     const [search, setSearch] = useState('');
 

@@ -1,6 +1,6 @@
 import React, {useContext, useEffect, useState} from 'react'
 import {useNavigate, useParams} from 'react-router-dom';
-import {requestPost, AlertToast, AlertError} from '../../helpers'
+import {requestPost, AlertToast, AlertError, isOkResponse} from '../../helpers'
 import { useFetch_RequestGet } from '../../hooks/useFetchGet';
 import { useForm } from '../../hooks/useForm';
 import {AuthContext} from "../../Auth";
@@ -18,7 +18,7 @@ export const NewActivite = () => {
   const {data: language} = useFetch_RequestGet('get_all_idioms');
   const {data: members} = useFetch_RequestGet('get_users_by_club&club_id='+club_id);
 
-  const { dataForm, onInputChange, onResetForm } = useForm({});
+  const { dataForm, onInputChange } = useForm({});
 
   const [getActivities, setActivities] = useState();
   const [getSkills, setSkills] = useState();
@@ -28,7 +28,6 @@ export const NewActivite = () => {
   useEffect( () => {
 
     try {
-      console.log(JSON.parse(typeActivity));
       setActivities(JSON.parse(typeActivity));
       setSkills(JSON.parse(skill));
       setLanguage(JSON.parse(language));
@@ -61,22 +60,22 @@ export const NewActivite = () => {
       id_idioma: dataForm.id_idioma,
     }
 
-    console.log(body);
+    const hasEmpty = Object.values(body).some( (element) =>
+      element === '' || element === undefined || element === null
+    );
 
-    Object.entries(body).map( ([key, element]) => {
-       if ( element === '' || element === undefined || element === null ) {
-         AlertError("Error", "Por favor, complete todos los campos");
-         throw new Error("Error");
-       }
-    });
+    if (hasEmpty) {
+      AlertError("Error", "Por favor, complete todos los campos");
+      return;
+    }
 
     const formData = new FormData();
     formData.append('activity_info', JSON.stringify(body));
 
     requestPost('add_activity', formData)
       .then( resp => {
-          console.log(resp);
-          if ( !(resp.includes('Error: missing info.')) ) {
+          // El backend devuelve el id insertado; vacío o texto significa que falló.
+          if ( isOkResponse(resp) ) {
             AlertToast("Se ha guardado la actividad correctamente", "success", 3000);
             user?.id_club == null ? navigate(`/admin/activities/${club_id}`) : navigate(`/club/activities/${club_id}`)
 
@@ -88,7 +87,7 @@ export const NewActivite = () => {
 
   return (
     <div className='container'>
-        <h3 className='text-center mt-3 mb-3'> Agregar nueva actividad </h3>
+        <h1 className='mb-4'>Nueva actividad</h1>
 
         <form>
 
@@ -251,7 +250,7 @@ export const NewActivite = () => {
                             <option value="Programada">Programada</option>
                             <option value="Realizada">Realizada</option>
                             <option value="Reagendada">Reagendada</option>
-                            <option value="Candelada">Candelada</option>
+                            <option value="Cancelada">Cancelada</option>
                         </select>
                         <label htmlFor="floatingSelect">Estatus</label>
                     </div>

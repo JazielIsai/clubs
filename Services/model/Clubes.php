@@ -15,7 +15,9 @@ class Clubes extends MethodsCrud {
                 INNER JOIN plantel ON clubes.id_plantel = plantel.id
                 INNER JOIN especialidad_club ON clubes.id_especialidad = especialidad_club.id
                 INNER JOIN categoria_club ON clubes.id_categoria_club = categoria_club.id
-                LEFT JOIN logo_clubs ON clubes.id = logo_clubs.id_club;
+                LEFT JOIN logo_clubs ON logo_clubs.id = (
+                    SELECT MAX(l.id) FROM logo_clubs l WHERE l.id_club = clubes.id
+                );
                 ";
 
         return $this->select_query($query);
@@ -46,11 +48,23 @@ class Clubes extends MethodsCrud {
     }
 
     public function add_club ($club_info) {
+
+        if (!is_object($club_info) || empty(trim($club_info->name ?? ''))
+            || empty($club_info->id_plantel) || empty($club_info->id_especialidad) || empty($club_info->id_categoria_club)) {
+            return 'Error: missing info.';
+        }
+
+        // La fecha de creación es opcional: si no llega se usa la fecha actual (default de la tabla).
+        $fecha = $club_info->fecha_creacion ?? null;
+        $valid_date = is_string($fecha) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha);
+
         $query = "
-            INSERT INTO clubes (name, objetivo, estatus, id_plantel, id_especialidad, id_categoria_club)
-            VALUES (?, ?, ?, ?, ?, ?);
+            INSERT INTO clubes (name, objetivo, estatus, id_plantel, id_especialidad, id_categoria_club, fecha_creacion)
+            VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP));
         ";
-        $params = array($club_info->name, $club_info->objetivo, $club_info->estatus, $club_info->id_plantel, $club_info->id_especialidad, $club_info->id_categoria_club);
+        $params = array(trim($club_info->name), $club_info->objetivo ?? '', $club_info->estatus ?? 'activo',
+            $club_info->id_plantel, $club_info->id_especialidad, $club_info->id_categoria_club,
+            $valid_date ? $fecha : null);
 
         return $this->insert_query($query, array($params));
     }
@@ -75,11 +89,24 @@ class Clubes extends MethodsCrud {
     }
 
     public function delete_club ($id_club) {
-        $query = "DELETE FROM clubes WHERE id = ?";
+        // Con las llaves foráneas, borrar el club borra en cascada sus miembros, actividades,
+        // evidencias y archivos registrados; aquí se borran también los archivos del disco.
+        $files = $this->select_query("
+            SELECT ruta FROM logo_clubs WHERE id_club = ?
+            UNION ALL SELECT ruta FROM archivos_plan_anual_club WHERE id_club = ?
+            UNION ALL SELECT ruta FROM archivos_acta_constitutiva_club WHERE id_club = ?
+            UNION ALL SELECT e.ruta FROM evidencia e INNER JOIN actividad a ON a.id = e.id_actividad WHERE a.id_club = ?
+        ", array($id_club, $id_club, $id_club, $id_club));
 
-        $data = array($id_club);
+        $result = $this->update_delete_query("DELETE FROM clubes WHERE id = ?", array(array($id_club)));
 
-        return $this->update_delete_query($query, array($data));
+        if (is_int($result) && $result > 0) {
+            foreach ($files as $file) {
+                UploadDocument::delete_file($file['ruta']);
+            }
+        }
+
+        return $result;
     }
 
 

@@ -31,7 +31,7 @@ export const RoutesClubs = () => {
   return (
     <div className='d-flex w-100 flex-column' >
       <Header />
-        <div className='' style={{minHeight: 'calc(100vh - 120px - 100px)'}} >
+        <main className='ap-main' style={{minHeight: 'calc(100vh - 57px - 62px)'}} >
             <Routes>
 
               <Route path="dashboard" element={<Dashboard />} />
@@ -62,6 +62,7 @@ export const RoutesClubs = () => {
 
               <Route path='events_public' element={<Events />} />
 
+              <Route path='reports' element={<Reports />} />
               <Route path={'reports_by_club/:club_id'} element={<Reports />} />
 
               <Route path="viewUsers" element={<ViewUsers />} />
@@ -72,7 +73,7 @@ export const RoutesClubs = () => {
               
               <Route path="/*" element={<Navigate to="/admin/dashboard" />} />
             </Routes>
-        </div>
+        </main>
         <Footer />
     </div>
   )

@@ -1,57 +1,59 @@
-
 import React, { useEffect, useState } from 'react'
+import { NavLink } from 'react-router-dom';
 import { CardNumeric } from '../../components/CardNumeric'
 import {HiOutlineUserGroup} from 'react-icons/hi';
-import {BsPerson} from 'react-icons/bs';
-
-import { Chart } from "react-google-charts";
+import {BsPerson, BsCalendarEvent} from 'react-icons/bs';
 import { useFetch_RequestGet } from '../../hooks/useFetchGet';
-
-export const data = [
-  ["Element", "Density", { role: "style" }],
-  ["Copper", 8.94, "#b87333"], // RGB value
-  ["Silver", 10.49, "silver"], // English color name
-  ["Gold", 19.3, "gold"],
-  ["Platinum", 21.45, "color: #e5e4e2"], // CSS-style declaration
-];
-
+import { parseFirstRow } from '../../helpers';
 
 export const Dashboard = () => {
 
   const { data : countClubs } = useFetch_RequestGet('get_count_clubs');
   const { data : countMembers } = useFetch_RequestGet('get_existing_members');
+  const { data : countPublic } = useFetch_RequestGet('get_count_activities_public');
 
   const [ getCountClubs, setCountClubs ] = useState(null);
   const [ getCountMembers, setCountMembers ] = useState(null);
+  const [ getCountPublic, setCountPublic ] = useState(null);
 
   useEffect ( () => {
-    try {
-      console.log(countMembers);
-      setCountClubs(JSON.parse(countClubs)[0]);
-      setCountMembers(JSON.parse(countMembers)[0]);
-    } catch (err ) {
-      console.log(err);
-    }
-  }, [countClubs, countMembers] )
+    setCountClubs(parseFirstRow(countClubs));
+    setCountMembers(parseFirstRow(countMembers));
+    setCountPublic(parseFirstRow(countPublic));
+  }, [countClubs, countMembers, countPublic] )
 
   return (
-    <div className='container-fluid'>
-    
-      <div className='d-flex gap-2 justify-content-center align-middle'>
-        <CardNumeric numeric={getCountClubs?.count_club} description='Clubs' icon={<HiOutlineUserGroup style={{width: '100%', fontSize: '60px' }} />} />
-        <CardNumeric numeric={getCountMembers?.TotalMiembros} description='Total Miembros' icon={<BsPerson style={{width: '100%', fontSize: '60px' }} />} />
-        <CardNumeric />
-      </div>
-      
-      <div className='container'>
-        <div className='d-flex g-2 justify-content-center align-middle'>
-          <Chart chartType="ColumnChart" width="100%" height="400px" data={data} />
-          <Chart chartType="ColumnChart" width="100%" height="400px" data={data} />
+    <div className='container'>
+
+      <div className='ap-page-header'>
+        <div>
+          <div className='ap-eyebrow'>Administración</div>
+          <h1>Inicio</h1>
         </div>
       </div>
 
-      <div className=''>
+      <div className='ap-stats'>
+        <CardNumeric numeric={getCountClubs?.count_club} description='Clubs' icon={<HiOutlineUserGroup />} />
+        <CardNumeric numeric={getCountMembers?.TotalMiembros} description='Miembros en total' icon={<BsPerson />} tone='green' />
+        <CardNumeric numeric={getCountPublic?.count_activities_public} description='Actividades públicas' icon={<BsCalendarEvent />} tone='orange' />
+      </div>
 
+      <div className='row g-3 ap-gap-section'>
+        {
+          [
+            { to: '/admin/viewClubs', title: 'Clubs', text: 'Consulta los clubs, sus actividades, miembros y evidencias.' },
+            { to: '/admin/viewUsers', title: 'Usuarios', text: 'Crea cuentas y asigna roles y clubs.' },
+            { to: '/admin/reports', title: 'Reportes', text: 'Revisa el avance de cada club.' },
+            { to: '/admin/adminGeneral', title: 'Catálogos', text: 'Planteles, categorías, especialidades, habilidades e idiomas.' },
+          ].map( (item) => (
+            <div className='col-md-6' key={item.to}>
+              <NavLink to={item.to} className='ap-surface d-block h-100 text-decoration-none text-reset'>
+                <h2 className='h5 mb-1'>{item.title} <span className='text-primary'>›</span></h2>
+                <p className='text-muted mb-0'>{item.text}</p>
+              </NavLink>
+            </div>
+          ))
+        }
       </div>
 
     </div>

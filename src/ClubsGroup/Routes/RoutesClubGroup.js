@@ -1,5 +1,5 @@
-import React, {useContext, useEffect} from 'react'
-import {Navigate, Route, Routes, useNavigate} from 'react-router-dom'
+import React, {useContext} from 'react'
+import {Navigate, Route, Routes} from 'react-router-dom'
 import { Footer } from '../../Includes/Footer'
 import { Activities } from '../Activities/Activities'
 import { EditActivitie } from '../Activities/EditActivitie'
@@ -25,18 +25,14 @@ export const RoutesClubGroup = () => {
 
     const { user } = useContext(AuthContext); // Get the context
 
-    const navigate = useNavigate();
-
-    useEffect(() => {
-        if(!user){
-            navigate(`/club/dashboard/${user.id_club}/${user.club}`);
-        }
-    }, [user]);
+    // La protección de sesión la hace PrivateRoutes. El efecto anterior accedía a
+    // user.id_club justo cuando user era null y rompía la app al cerrar sesión.
+    const dashboardPath = `/club/dashboard/${user?.id_club}/${encodeURIComponent(user?.club ?? '')}`;
 
     return (
         <div className='d-flex w-100 flex-column' >
             <HeaderUser />
-            <div style={{minHeight: 'calc(100vh - 120px - 100px)'}} >
+            <main className='ap-main' style={{minHeight: 'calc(100vh - 57px - 62px)'}} >
                 <Routes>
 
                     <Route path='dashboard/:id/:club_name' element={<DashboardByClub />} />
@@ -65,10 +61,10 @@ export const RoutesClubGroup = () => {
 
                     <Route path={'reports_by_club/:club_id'} element={<Reports />} />
                     
-                    <Route path='/*' element={<Navigate to={`/club/dashboard/${user.id_club}/${user.club}`} />} />
+                    <Route path='/*' element={<Navigate to={dashboardPath} replace />} />
                     
                 </Routes>
-            </div>
+            </main>
             <Footer />
         </div>
     )

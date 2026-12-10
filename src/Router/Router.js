@@ -5,17 +5,21 @@ import { RoutesClubs } from '../ClubsAdmin/Routes/RoutesClubs'
 import { RoutesClubGroup } from '../ClubsGroup/Routes/RoutesClubGroup'
 import { PrivateRoutes } from './PrivateRoute'
 import { PublicRoutes } from './PublicRoute'
-
+import { getHomePath, isAdminUser, isClubUser } from './homePath'
 
 export const Router = () => {
-    
-    const { user } = useContext( AuthContext );
+
+    const { user, logged } = useContext( AuthContext );
+
+    // Antes había dos rutas "/*" que redirigían entre /club y /admin: sin sesión, o con
+    // un usuario sin club que no era administrador, la app entraba en un ciclo de redirecciones.
+    const home = logged ? getHomePath(user) : '/auth';
 
     return (
         <div className='d-flex flex-column w-100 mw-100' style={{"minHeight": "calc(100% - 60px)"}}>
-            <main className='d-flex w-100 h-100 mw-100 mh-100'>
+            <div className='d-flex w-100 h-100 mw-100 mh-100'>
                 <Routes>
-                
+
                     <Route
                         path='auth/*'
                         element={
@@ -26,8 +30,7 @@ export const Router = () => {
                     />
 
                     {
-                        user && user.id_club == null &&
-                            user.rol_user === 'Administrador' ? (
+                        isAdminUser(user) && (
                             <Route
                                 path='admin/*'
                                 element={
@@ -36,13 +39,11 @@ export const Router = () => {
                                     </PrivateRoutes>
                                 }
                             />
-                        ) : (
-                            <Route path="/*" element={<Navigate to="/club" />} />
                         )
                     }
 
                     {
-                        user && user.id_club != null ? (
+                        isClubUser(user) && (
                             <Route
                                 path='club/*'
                                 element={
@@ -51,15 +52,13 @@ export const Router = () => {
                                     </PrivateRoutes>
                                 }
                             />
-                        ) : (
-                            <Route path="/*" element={<Navigate to="/admin" />} />
                         )
                     }
 
-                    <Route path="/" element={<Navigate to="/auth" />} />
-                
+                    <Route path="*" element={<Navigate to={home} replace />} />
+
                 </Routes>
-            </main>
+            </div>
         </div>
     )
 }

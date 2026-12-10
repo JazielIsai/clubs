@@ -22,12 +22,14 @@ export const Members = () => {
     return (
         <div className='container'>
     
-            <div className='d-flex justify-content-end'>
-                <button onClick={handleGoAddMember} className='btn btn-outline-primary'> Agregar miembro </button>
+            <div className='ap-page-header'>
+            <div>
+                <div className='ap-eyebrow'>Club</div>
+                <h1>Miembros</h1>
             </div>
-    
-            <div className=''>
-                <h1>Miembors del Club</h1>
+                <button onClick={handleGoAddMember} className='btn btn-primary'>Agregar miembro</button>
+        </div>
+            <div>
                 <ViewMembers />
             </div>
 

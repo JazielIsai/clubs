@@ -1,3 +1,4 @@
+import { isOkResponse } from '../../helpers';
 import React, {useContext, useEffect, useState} from 'react'
 import {useNavigate, useParams} from 'react-router-dom';
 import { AlertError } from '../../helpers/Alerts/AlertError';
@@ -17,15 +18,13 @@ export const AddMember = () => {
 
     const navigate = useNavigate();
 
-    const { data : speciality } = useFetch_RequestGet('get_all_speciality');
+    const { data : speciality } = useFetch_RequestGet('get_all_specialties');
     const { data : rolesMembers } = useFetch_RequestGet('get_all_rol_members_clubs');
-    const { data : clubs } = useFetch_RequestGet('get_all_clubs');
 
     const { dataForm, onInputChange, onResetForm } = useForm({});
 
     const [ getSpeciality, setSpeciality ] = useState(null);
     const [ getRolesMembers, setRolesMembers ] = useState(null);
-    const [ getClubs, setClubs ] = useState(null);
 
     const [emailError, setemailError] = useState();
     const [numberControlError, setnumberControlError] = useState();
@@ -35,12 +34,11 @@ export const AddMember = () => {
         try {
             setSpeciality(JSON.parse(speciality));
             setRolesMembers(JSON.parse(rolesMembers));
-            setClubs(JSON.parse(clubs));
         } catch (err ) {
             console.log(err);
         }
         
-    }, [speciality, rolesMembers, clubs])
+    }, [speciality, rolesMembers])
 
 
     const handleSubmit = (e) => {
@@ -62,25 +60,28 @@ export const AddMember = () => {
 
         }
 
-        Object.entries(body).forEach( ([key, value]) => {
-            if (value == '' || value == null || value == undefined) {
-                AlertError('Error', 'Todos los campos son obligatorios');
-                throw new Error('Todos los campos son obligatorios');
-            }
-        })
+        // parseInt de un select sin elegir da NaN, que antes pasaba la validación.
+        const hasEmpty = Object.values(body).some( (value) =>
+            value === '' || value === null || value === undefined || Number.isNaN(value)
+        );
 
-        console.log(body);
+        if (hasEmpty) {
+            AlertError('Error', 'Todos los campos son obligatorios');
+            return;
+        }
 
         const formData = new FormData();
         formData.append('member_info', JSON.stringify(body));
 
         requestPost('add_new_member_club', formData)
             .then( response => {
-                console.log(response);
-                if ( !(response.includes('Error: missing info.')) ){
+                // El backend devuelve el id insertado; vacío o texto significa que falló.
+                if ( isOkResponse(response) ){
                     AlertSuccess('Exito', 'Miembro agregado correctamente');
                     onResetForm();
                     user?.id_club == null ? navigate(`/admin/members/${club_id}`) : navigate(`/club/members/${club_id}`)
+                } else {
+                    AlertError('Error', 'No se pudo agregar el miembro');
                 }
             })
             .catch( err => {
@@ -91,7 +92,7 @@ export const AddMember = () => {
 
     return (
         <div className='container'>
-            <h4 className={'mt-4 mb-4 text-center'}> Agregar Miembro al club  </h4>
+            <h1 className='mb-4'>Agregar miembro</h1>
             <form>
                 <div className='row'>
                     

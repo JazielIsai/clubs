@@ -5,8 +5,14 @@ import { AdminMembers } from './Components/Members/AdminMembers'
 
 export const AdminGeneral = () => {
   return (
-    <div>
-        <nav>
+    <div className='container'>
+        <div className='ap-page-header'>
+            <div>
+                <div className='ap-eyebrow'>Administración</div>
+                <h1>Catálogos</h1>
+            </div>
+        </div>
+        <nav className='mb-4'>
             <div className="nav nav-tabs" id="nav-tab" role="tablist">
                 <button className="nav-link active" id="nav-home-tab" data-bs-toggle="tab" data-bs-target="#nav-home" type="button" role="tab" aria-controls="nav-home" aria-selected="true">Clubs</button>
                 <button className="nav-link" id="nav-profile-tab" data-bs-toggle="tab" data-bs-target="#nav-profile" type="button" role="tab" aria-controls="nav-profile" aria-selected="false">Actividades</button>
@@ -15,17 +21,17 @@ export const AdminGeneral = () => {
         </nav>
         <div className="tab-content w-100" id="nav-tabContent">
             <div className="tab-pane fade show active w-100" id="nav-home" role="tabpanel" aria-labelledby="nav-home-tab" tabIndex="0">
-                <div className='container w-100 mt-4 m-auto'>
+                <div>
                     <AdminClubs />
                 </div>
             </div>
             <div className="tab-pane fade w-100" id="nav-profile" role="tabpanel" aria-labelledby="nav-profile-tab" tabIndex="0">
-                <div className='container w-100 mt-4 m-auto'>
+                <div>
                     <AdminActivities />
                 </div>
             </div>
             <div className="tab-pane fade w-100" id="nav-contact" role="tabpanel" aria-labelledby="nav-contact-tab" tabIndex="0">
-                <div className='container w-100 mt-4 m-auto'>
+                <div>
                     <AdminMembers />
                 </div>
             </div>

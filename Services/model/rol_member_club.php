@@ -8,7 +8,7 @@ class rol_member_club extends MethodsCrud
 
     public function get_all_rol_members_clubs () 
     {
-        $query = "SELECT * FROM clubs_itesi.rol_miembro_club";
+        $query = "SELECT * FROM rol_miembro_club";
 
         return $this->select_query($query);
     }
@@ -17,7 +17,7 @@ class rol_member_club extends MethodsCrud
     public function get_rol_member_club_by_id ($id) 
     {
 
-        $query = "SELECT * FROM clubs_itesi.rol_miembro_club WHERE id = ?;";
+        $query = "SELECT * FROM rol_miembro_club WHERE id = ?;";
 
         $params = array($id);
 
@@ -27,7 +27,7 @@ class rol_member_club extends MethodsCrud
 
     public function add_rol_member_club($nombre)
     {
-        $query = "INSERT INTO clubs_itesi.rol_miembro_club (nombre) VALUES (?)";
+        $query = "INSERT INTO rol_miembro_club (nombre) VALUES (?)";
 
         $params = array($nombre);
 
@@ -36,7 +36,7 @@ class rol_member_club extends MethodsCrud
 
     public function update_name_rol_member_club ($name_rol_member_club, $id_rol_member_club) {
         $query = "
-            UPDATE clubs_itesi.rol_miembro_club SET nombre = ?
+            UPDATE rol_miembro_club SET nombre = ?
             WHERE id = ?
         ";
 
@@ -46,7 +46,7 @@ class rol_member_club extends MethodsCrud
 
     public function delete_rol_member_club ($id_rol_member_club) {
         $query = "
-            DELETE FROM clubs_itesi.rol_miembro_club WHERE id = ?;
+            DELETE FROM rol_miembro_club WHERE id = ?;
         ";
         $params = array($id_rol_member_club);
 

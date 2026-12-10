@@ -1,44 +1,75 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom';
-import { ListCardClubs } from './components/ListCardClubs'
-import { TableClub } from './components/TableClub'
+import { DataTable } from '../../components/DataTable';
+import { StatusBadge } from '../../components/StatusBadge';
+import { useDataCollectionRequest } from '../../hooks/useDataCollectionRequest';
+import { buildFileUrl } from '../../helpers';
+import buhosItesi from '../../Assets/img/buhosItesi.jpg';
 
+const formatDate = (value) => {
+    if (!value) return '';
+    const date = new Date(String(value).replace(' ', 'T'));
+    return Number.isNaN(date.getTime())
+        ? value
+        : date.toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric' });
+}
 
+/**
+ * Lista de clubs. La librería de tablas ofrece las vistas "Tabla" y "Galería" con
+ * los mismos datos, búsqueda y filtros; la elección se recuerda en el navegador.
+ */
 export const ViewsClubs = () => {
 
     const navigate = useNavigate();
 
-    const handleGoRegisterClub = () => {
-        navigate('/admin/registerClub')
-    }
+    const { dataCollectionRequest: clubs } = useDataCollectionRequest('get_all_clubs', 'all');
 
+    const rows = clubs?.map( (club) => ({
+        ...club,
+        logo: { src: buildFileUrl(club.logo_club, buhosItesi), alt: `Logo del club ${club.name}` },
+    }) ) ?? null;
+
+    const openClub = (club) => navigate(`/admin/viewClubs/${club.id}/${encodeURIComponent(club.name)}`);
 
     return (
-        <div>
-            <nav>
-                <div className="nav nav-tabs" id="nav-tab" role="tablist">
-                    <button className="nav-link active" id="nav-home-tab" data-bs-toggle="tab" data-bs-target="#nav-home" type="button" role="tab" aria-controls="nav-home" aria-selected="true">
-                        Vista 1
-                    </button>
-                    <button className="nav-link" id="nav-profile-tab" data-bs-toggle="tab" data-bs-target="#nav-profile" type="button" role="tab" aria-controls="nav-profile" aria-selected="false">
-                        Vista 2
-                    </button>
+        <div className="container">
+            <div className="ap-page-header">
+                <div>
+                    <div className="ap-eyebrow">Administración</div>
+                    <h1>Clubs</h1>
                 </div>
-            </nav>
-            <div className="tab-content container" id="nav-tabContent">
-                <h2 className='text-center mt-3 mb-3' >Ver los clubs</h2>
-                <div className='d-flex justify-content-end' onClick={handleGoRegisterClub} >
-                    <button className="btn btn-primary">
-                        Registrar club
-                    </button>
-                </div>
-                <div className="tab-pane m-2 fade show active" id="nav-home" role="tabpanel" aria-labelledby="nav-home-tab" tabindex="0">
-                    <ListCardClubs />
-                </div>
-                <div className="tab-pane m-2 fade" id="nav-profile" role="tabpanel" aria-labelledby="nav-profile-tab" tabindex="0">
-                    <TableClub />
-                </div>
+                <button className="btn btn-primary" onClick={() => navigate('/admin/registerClub')}>
+                    Registrar club
+                </button>
             </div>
+
+            <DataTable
+                caption={<span className='visually-hidden'>Clubs registrados</span>}
+                rows={rows}
+                searchable
+                emptyMessage='Todavía no hay clubs registrados.'
+                defaultLayout='gallery'
+                allowLayoutChange
+                layoutPreferencesKey='clubs-vista'
+                gallery={{
+                    imageField: 'logo',
+                    titleField: 'name',
+                    descriptionField: 'categoria_club',
+                    aspectRatio: 'landscape',
+                }}
+                columns={[
+                    { field: 'logo', headerName: 'Logo', type: 'image', imageFit: 'cover', searchable: false, sortable: false },
+                    { field: 'name', headerName: 'Club', hideable: false },
+                    { field: 'categoria_club', headerName: 'Categoría', filterable: true },
+                    { field: 'especialidad_club', headerName: 'Especialidad', filterable: true },
+                    { field: 'plantel', headerName: 'Plantel', filterable: true },
+                    { field: 'fecha_creacion', headerName: 'Creado', renderCell: (value) => <span className='text-nowrap'>{formatDate(value)}</span> },
+                    { field: 'estatus', headerName: 'Estatus', renderCell: (value) => <StatusBadge status={value} /> },
+                ]}
+                actions={[
+                    { label: 'Ver club', variant: 'primary', onClick: openClub },
+                ]}
+            />
         </div>
     )
 }

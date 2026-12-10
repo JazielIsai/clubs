@@ -1,5 +1,5 @@
-import {useContext, useState} from "react";
-import {useParams, useNavigate} from "react-router-dom";
+import {useContext} from "react";
+import {useParams} from "react-router-dom";
 import {useDataCollectionRequest} from "../../../../hooks/useDataCollectionRequest";
 import {SearchEvidence} from "./SearchEvidence";
 import {ClubContext} from "../../../../Context/ClubContext";
